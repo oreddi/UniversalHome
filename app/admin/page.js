@@ -63,7 +63,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleFileUpload = async (e, sectionKey) => {
+  const handleFileUpload = async (e, sectionKey, replaceId) => {
     const file = e.target.files[0];
     if (!file) return;
 
@@ -71,6 +71,7 @@ export default function AdminPage() {
     const formData = new FormData();
     formData.append('image', file);
     formData.append('section', sectionKey);
+    if (replaceId) formData.append('replaceId', replaceId);
 
     try {
       const res = await fetch('/api/upload', {
@@ -174,8 +175,21 @@ export default function AdminPage() {
                           {item.category && <span style={{ marginLeft: '10px', fontSize: '0.75rem', padding: '2px 8px', background: 'var(--gray-200)', borderRadius: '12px' }}>{item.category}</span>}
                           <p style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>{item.image}</p>
                         </div>
-                        <button 
-                          onClick={() => handleDelete(item.id, sectionKey)} 
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleFileUpload(e, sectionKey, item.id)}
+                          style={{ display: 'none' }}
+                          id={`replace-${sectionKey}-${item.id}`}
+                        />
+                        <label
+                          htmlFor={`replace-${sectionKey}-${item.id}`}
+                          style={{ background: 'var(--primary)', color: 'white', padding: '0.5rem 1rem', borderRadius: '8px', cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? 0.6 : 1, pointerEvents: uploading ? 'none' : 'auto' }}
+                        >
+                          <i className="fas fa-sync-alt"></i> Replace
+                        </label>
+                        <button
+                          onClick={() => handleDelete(item.id, sectionKey)}
                           style={{ background: '#ef4444', color: 'white', padding: '0.5rem 1rem', borderRadius: '8px', border: 'none', cursor: 'pointer' }}
                         >
                           <i className="fas fa-trash"></i> Delete

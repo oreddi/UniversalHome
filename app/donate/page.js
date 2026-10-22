@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import TopBar from '@/components/TopBar';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -8,9 +8,7 @@ import Image from 'next/image';
 import './donate.css';
 
 const UPI_ID = '202610PRTv0mWpqoL4npstqrsbrp@cbin';
-const PAYEE_NAME = 'UNIVERSAL ORPHANAGE AND OLD AGE HOME';
-const MERCHANT_CODE = '8398';
-const PENDING_KEY = 'uh-pending-donation';
+
 const WHATSAPP_NUMBER = '919398861612';
 
 const BANK_DETAILS = [
@@ -23,71 +21,18 @@ const BANK_DETAILS = [
 
 const PRESET_AMOUNTS = [500, 1000, 2000, 5000];
 
-// Each app has its own deep-link scheme; the query string is the standard UPI one.
-const UPI_APPS = [
-  { id: 'phonepe', name: 'PhonePe', scheme: 'phonepe://pay', color: '#5f259f', icon: 'fas fa-mobile-alt' },
-  { id: 'gpay', name: 'Google Pay', scheme: 'tez://upi/pay', color: '#1a73e8', icon: 'fab fa-google' },
-  { id: 'paytm', name: 'Paytm', scheme: 'paytmmp://pay', color: '#00baf2', icon: 'fas fa-wallet' },
-  { id: 'any', name: 'Other UPI App', scheme: 'upi://pay', color: '#0d6b3d', icon: 'fas fa-qrcode' },
-];
-
 const formatINR = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
-
-function buildUpiLink(scheme, amount) {
-  const params = new URLSearchParams({
-    pa: UPI_ID,
-    pn: PAYEE_NAME,
-    mc: MERCHANT_CODE,
-    cu: 'INR',
-    tn: 'Donation to Universal Home',
-  });
-  if (amount > 0) params.set('am', Number(amount).toFixed(2));
-  return `${scheme}?${params.toString().replace(/\+/g, '%20')}`;
-}
 
 export default function DonatePage() {
   const [selectedAmount, setSelectedAmount] = useState(1000);
   const [customAmount, setCustomAmount] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
-  const [isMobile, setIsMobile] = useState(false);
-  const [thankYou, setThankYou] = useState(null); // { amount, app }
+  const [thankYou, setThankYou] = useState(null);
   const [amountError, setAmountError] = useState('');
 
   const amount = customAmount ? Number(customAmount) : selectedAmount;
 
-  useEffect(() => {
-    setIsMobile(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
-  }, []);
 
-  // When the donor comes back from the UPI app, show the thank-you message.
-  const checkPendingDonation = useCallback(() => {
-    if (document.visibilityState !== 'visible') return;
-    let pending = null;
-    try {
-      pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null');
-    } catch {
-      return;
-    }
-    if (!pending) return;
-    // Ignore the instant "visible" flicker before the app actually opens.
-    if (Date.now() - pending.startedAt < 2500) return;
-    try {
-      sessionStorage.removeItem(PENDING_KEY);
-    } catch {}
-    setThankYou({ amount: pending.amount, app: pending.app });
-  }, []);
-
-  useEffect(() => {
-    checkPendingDonation();
-    document.addEventListener('visibilitychange', checkPendingDonation);
-    window.addEventListener('focus', checkPendingDonation);
-    window.addEventListener('pageshow', checkPendingDonation);
-    return () => {
-      document.removeEventListener('visibilitychange', checkPendingDonation);
-      window.removeEventListener('focus', checkPendingDonation);
-      window.removeEventListener('pageshow', checkPendingDonation);
-    };
-  }, [checkPendingDonation]);
 
   useEffect(() => {
     document.body.style.overflow = thankYou ? 'hidden' : '';
@@ -107,20 +52,6 @@ export default function DonatePage() {
     const value = e.target.value.replace(/[^\d]/g, '').slice(0, 7);
     setCustomAmount(value);
     setAmountError('');
-  };
-
-  const handlePayWithApp = (app) => {
-    if (!amount || amount < 1) {
-      setAmountError('Please enter an amount of at least ₹1');
-      return;
-    }
-    try {
-      sessionStorage.setItem(
-        PENDING_KEY,
-        JSON.stringify({ amount, app: app.name, startedAt: Date.now() })
-      );
-    } catch {}
-    window.location.href = buildUpiLink(app.scheme, amount);
   };
 
   const whatsappText = encodeURIComponent(
@@ -194,28 +125,6 @@ export default function DonatePage() {
                 Your donation: <strong>{amount ? formatINR(amount) : '—'}</strong>
               </div>
 
-              {/* Pay via UPI app (mobile) */}
-              {isMobile && (
-                <div className="donate-apps">
-                  <p className="donate-apps-title">Pay instantly with</p>
-                  <div className="donate-apps-grid">
-                    {UPI_APPS.map((app) => (
-                      <button
-                        key={app.id}
-                        type="button"
-                        className="donate-app-btn"
-                        style={{ '--app-color': app.color }}
-                        onClick={() => handlePayWithApp(app)}
-                      >
-                        <i className={app.icon}></i>
-                        <span>{app.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="donate-or"><span>or scan the QR code</span></p>
-                </div>
-              )}
-
               {/* QR card */}
               <div className="donate-qr-card">
                 <Image
@@ -228,9 +137,7 @@ export default function DonatePage() {
                 />
               </div>
               <p className="donate-qr-hint">
-                {isMobile
-                  ? 'Take a screenshot and scan it from your UPI app, or use the buttons above.'
-                  : 'Scan with GPay, PhonePe, Paytm, BHIM or any UPI app'}
+                Scan with any UPI app (GPay, PhonePe, Paytm, BHIM, etc.)
               </p>
 
               <div className="upi-id-box donate-upi-box">
@@ -240,7 +147,7 @@ export default function DonatePage() {
                 </button>
               </div>
 
-              <button type="button" className="donate-done-btn" onClick={() => setThankYou({ amount, app: null })}>
+              <button type="button" className="donate-done-btn" onClick={() => setThankYou({ amount })}>
                 <i className="fas fa-check-circle"></i> I have completed my donation
               </button>
 
@@ -348,11 +255,7 @@ export default function DonatePage() {
             <button type="button" className="donate-thanks-secondary" onClick={() => setThankYou(null)}>
               Close
             </button>
-            {thankYou.app && (
-              <p className="donate-thanks-note">
-                Payment didn&apos;t go through? Close this and try again with another UPI app.
-              </p>
-            )}
+
           </div>
         </div>
       )}
