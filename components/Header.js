@@ -2,11 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function Header({ onOpenDonateModal }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const { lang, changeLanguage, t } = useLanguage();
+  const pathname = usePathname();
+  const navClass = (path) => `nav-link ${pathname === path ? 'active' : ''}`;
 
   const toggleMobileMenu = () => setIsMobileOpen(!isMobileOpen);
   const closeMobileMenu = () => setIsMobileOpen(false);
@@ -35,30 +38,30 @@ export default function Header({ onOpenDonateModal }) {
             </button>
           </li>
           <li>
-            <Link href="/" className="nav-link" onClick={closeMobileMenu}>
+            <Link href="/" className={navClass('/')} aria-current={pathname === '/' ? 'page' : undefined} onClick={closeMobileMenu}>
               {t('navHome')}
             </Link>
           </li>
           <li>
-            <a href="#about" className="nav-link" onClick={closeMobileMenu}>
+            <a href="/#about" className="nav-link" onClick={closeMobileMenu}>
               {t('navAbout')}
             </a>
           </li>
           <li>
-            <a href="#care-guide" className="nav-link" onClick={closeMobileMenu}>
+            <a href="/#care-guide" className="nav-link" onClick={closeMobileMenu}>
               {t('navWhatWeDo')}
             </a>
           </li>
           <li>
-            <Link href="/gallery" className="nav-link" onClick={closeMobileMenu}>
+            <Link href="/gallery" className={navClass('/gallery')} aria-current={pathname === '/gallery' ? 'page' : undefined} onClick={closeMobileMenu}>
               {t('navGallery')}
             </Link>
           </li>
           <li>
             <Link
               href="/donate"
-              className="nav-link"
-              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'bold', color: 'var(--primary)' }}
+              className={`${navClass('/donate')} nav-link-donate`}
+              aria-current={pathname === '/donate' ? 'page' : undefined}
               onClick={closeMobileMenu}
             >
               {t('navDonateQR')}

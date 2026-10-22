@@ -2,34 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLanguage } from '@/context/LanguageContext';
 
-export default function HeroSlider({ onOpenDonateModal, onOpenVideoModal }) {
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [heroSlides, setHeroSlides] = useState([]);
-  const { t } = useLanguage();
+const FALLBACK_SLIDES = [
+  { id: '0', image: '/images/hero-1.png' },
+  { id: '1', image: '/images/hero-2.png' },
+];
 
-  useEffect(() => {
-    // Fetch media from the server
-    const fetchMedia = async () => {
-      try {
-        const res = await fetch('/api/media');
-        const data = await res.json();
-        if (data.heroSlides && data.heroSlides.length > 0) {
-          setHeroSlides(data.heroSlides);
-        } else {
-          // Fallback static if no data
-          setHeroSlides([
-            { id: '0', image: '/images/hero-1.png' },
-            { id: '1', image: '/images/hero-2.png' },
-          ]);
-        }
-      } catch (error) {
-        console.error('Error fetching hero slides', error);
-      }
-    };
-    fetchMedia();
-  }, []);
+// Slides come from the server (app/page.js) so the hero renders immediately with the latest photos
+export default function HeroSlider({ initialSlides }) {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const heroSlides = initialSlides?.length ? initialSlides : FALLBACK_SLIDES;
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (heroSlides.length === 0) return;
@@ -40,8 +25,6 @@ export default function HeroSlider({ onOpenDonateModal, onOpenVideoModal }) {
     return () => clearInterval(timer);
   }, [heroSlides.length]);
 
-  if (heroSlides.length === 0) return null;
-
   return (
     <section id="home" className="hero">
       {/* Background Image Slider (Optimized Static Photos on Mobile) */}
@@ -50,8 +33,17 @@ export default function HeroSlider({ onOpenDonateModal, onOpenVideoModal }) {
           <div
             key={slide.id}
             className={`slide ${index === currentSlide ? 'active' : ''}`}
-            style={{ backgroundImage: `url('${slide.image}')` }}
-          />
+          >
+            <Image
+              src={slide.image}
+              alt=""
+              fill
+              sizes="100vw"
+              quality={70}
+              priority={index === 0}
+              style={{ objectFit: 'cover' }}
+            />
+          </div>
         ))}
       </div>
 
