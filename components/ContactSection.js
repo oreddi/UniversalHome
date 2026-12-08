@@ -18,9 +18,11 @@ export default function ContactSection() {
     e.preventDefault();
     setIsSending(true);
 
-    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'YOUR_SERVICE_ID';
-    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'YOUR_TEMPLATE_ID';
-    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'YOUR_PUBLIC_KEY';
+    // EmailJS IDs are public (they are sent to every visitor's browser), so the real values are kept
+    // here as defaults. The NEXT_PUBLIC_EMAILJS_* environment variables, if set, override them.
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || 'service_6jgd47v';
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || 'template_9zxzqtc';
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || 'k1fYOsc_1QWEKv4m8';
 
     emailjs
       .sendForm(serviceId, templateId, form.current, {
