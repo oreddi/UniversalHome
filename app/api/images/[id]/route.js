@@ -6,7 +6,8 @@ export async function GET(request, { params }) {
   if (!isDbEnabled) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   try {
-    const image = await readImage(params.id);
+    const { id } = await params;
+    const image = await readImage(id);
     if (!image) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     return new NextResponse(image.buffer, {
