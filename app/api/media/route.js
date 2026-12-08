@@ -36,6 +36,12 @@ export async function PUT(request) {
       const removed = (data[section] || []).find((item) => item.id === id);
       data[section] = (data[section] || []).filter((item) => item.id !== id);
       if (removed) await deleteImage(removed.image);
+    } else if (action === 'UPDATE_ITEM') {
+      // Edit the title / category of one slide or card
+      const item = (data[section] || []).find((slide) => slide.id === payload?.id);
+      if (!item) return NextResponse.json({ error: 'Item not found' }, { status: 404 });
+      if (typeof payload.title === 'string') item.title = payload.title.trim().slice(0, 100);
+      if (typeof payload.category === 'string' && /^[a-z]{1,30}$/.test(payload.category)) item.category = payload.category;
     } else if (action === 'UPDATE_SINGLE') {
       // For single image sections like aboutImage, bedsImage, foodImage
       const previous = data[section];

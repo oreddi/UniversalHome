@@ -46,8 +46,8 @@ export async function POST(request) {
         id: Date.now().toString(),
         image: imageUrl,
         order: mediaData[section].length,
-        title: 'New Image',
-        category: 'living', // Default fallback for gallery
+        title: '',
+        category: 'care', // Default gallery filter; the admin can change it
       });
     } else {
       // Single image update (e.g., aboutImage, bedsImage)

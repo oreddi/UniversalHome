@@ -190,6 +190,37 @@ export default function AdminPage() {
     }
   };
 
+  const GALLERY_CATEGORIES = ['care', 'dining', 'facilities', 'recreation'];
+
+  // Change a title or category locally while typing
+  const editItemLocal = (sectionKey, id, changes) => {
+    setMediaData((prev) => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].map((item) => (item.id === id ? { ...item, ...changes } : item)),
+    }));
+  };
+
+  // Save a title or category to the server
+  const saveItem = async (sectionKey, id, changes) => {
+    try {
+      const res = await fetch('/api/media', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'UPDATE_ITEM', section: sectionKey, payload: { id, ...changes } }),
+      });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json();
+      if (data.success) {
+        setMediaData((prev) => ({ ...prev, [sectionKey]: data.data }));
+      } else {
+        alert(data.error || 'Could not save');
+      }
+    } catch (error) {
+      console.error('Save Error', error);
+      alert('Could not save. Please try again.');
+    }
+  };
+
   const handleDelete = async (id, sectionKey) => {
     if (!confirm('Are you sure you want to delete this image?')) return;
 
@@ -269,9 +300,44 @@ export default function AdminPage() {
                           style={{ width: '100px', height: '70px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #eee' }} 
                         />
                         <div style={{ flex: '1 1 200px' }}>
-                          <strong>{item.title || `Image ${index + 1}`}</strong>
-                          {item.category && <span style={{ marginLeft: '10px', fontSize: '0.75rem', padding: '2px 8px', background: 'var(--gray-200)', borderRadius: '12px' }}>{item.category}</span>}
-                          <p style={{ fontSize: '0.8rem', color: 'var(--gray-600)' }}>{item.image}</p>
+                          {sectionKey === 'heroSlides' ? (
+                            <strong>{`Slide ${index + 1}`}</strong>
+                          ) : (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                              <input
+                                type="text"
+                                className="form-input"
+                                placeholder={sectionKey === 'servicesSlides' ? 'Service name (shown on the card)' : 'Photo title (shown in the gallery)'}
+                                value={item.title || ''}
+                                maxLength={100}
+                                onChange={(e) => editItemLocal(sectionKey, item.id, { title: e.target.value })}
+                                onBlur={(e) => saveItem(sectionKey, item.id, { title: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                                style={{ flex: '1 1 180px', minWidth: 0, padding: '0.5rem 0.75rem' }}
+                                aria-label="Title"
+                              />
+                              {sectionKey === 'gallerySlides' && (
+                                <select
+                                  className="form-input"
+                                  value={GALLERY_CATEGORIES.includes(item.category) ? item.category : ''}
+                                  onChange={(e) => {
+                                    editItemLocal(sectionKey, item.id, { category: e.target.value });
+                                    saveItem(sectionKey, item.id, { category: e.target.value });
+                                  }}
+                                  style={{ flex: '0 0 auto', padding: '0.5rem 0.75rem', textTransform: 'capitalize' }}
+                                  aria-label="Gallery category"
+                                >
+                                  <option value="" disabled>Category</option>
+                                  {GALLERY_CATEGORIES.map((cat) => (
+                                    <option key={cat} value={cat}>{cat}</option>
+                                  ))}
+                                </select>
+                              )}
+                            </div>
+                          )}
+                          {!item.title && sectionKey !== 'heroSlides' && (
+                            <p style={{ fontSize: '0.8rem', color: '#d97706', margin: '0.35rem 0 0' }}>Add a title so visitors (and Google) know what this photo shows.</p>
+                          )}
                         </div>
                         <input
                           type="file"

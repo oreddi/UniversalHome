@@ -33,10 +33,10 @@ export default function ServicesSection({ onOpenServiceModal }) {
           {servicesData.map((service) => (
             <div className="service-card" key={service.id}>
               <div className="service-img">
-                <img src={service.image} alt={service.title} />
+                <img src={service.image} alt={service.title || 'Care service at Universal Home'} loading="lazy" />
               </div>
               <div className="service-content">
-                <h3 style={{ margin: 0, marginBottom: '0.75rem', textAlign: 'center' }}>{service.title}</h3>
+                {service.title && <h3 style={{ margin: 0, marginBottom: '0.75rem', textAlign: 'center' }}>{service.title}</h3>}
               </div>
             </div>
           ))}
