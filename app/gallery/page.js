@@ -5,7 +5,6 @@ import TopBar from '@/components/TopBar';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import DownloadImageButton from '@/components/DownloadImageButton';
 
 export default function GalleryPage() {
   const [gallerySlides, setGallerySlides] = useState([]);
@@ -26,7 +25,7 @@ export default function GalleryPage() {
             { id: '3', title: 'Children Meal Care', image: '/realUploads/ServingFoodforChildren.jpeg', category: 'dining' },
             { id: '4', title: 'Outdoor Park Recreation', image: '/images/outdoor_park_elderly.png', category: 'recreation' },
             { id: '5', title: 'Clean Bedrooms', image: '/images/clean-bedroom.png', category: 'facilities' },
-            { id: '6', title: 'Nutritious Food & Meals', image: '/images/nutritious-meals.png', category: 'dining' },
+            { id: '6', title: 'Nutritious Meals', image: '/images/nutritious-meals.png', category: 'dining' },
           ]);
         }
       } catch (err) {
@@ -121,14 +120,11 @@ export default function GalleryPage() {
                     <h3 style={{ fontSize: '1.15rem', color: 'var(--dark)', margin: 0, fontWeight: 'bold' }}>
                       {item.title || 'Universal Home Memory'}
                     </h3>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                      {item.category ? (
-                        <span style={{ display: 'inline-block', fontSize: '0.75rem', padding: '0.2rem 0.6rem', background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: '12px', textTransform: 'uppercase', fontWeight: 'bold' }}>
-                          {item.category}
-                        </span>
-                      ) : <span />}
-                      <DownloadImageButton imageUrl={item.image} title={item.title || 'Universal Home Memory'} />
-                    </div>
+                    {item.category && (
+                      <span style={{ display: 'inline-block', marginTop: '0.5rem', fontSize: '0.75rem', padding: '0.2rem 0.6rem', background: 'var(--primary-light)', color: 'var(--primary)', borderRadius: '12px', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                        {item.category}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}

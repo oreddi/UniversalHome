@@ -41,37 +41,10 @@
     {
       "id": "g4",
       "category": "dining",
-      "title": "Nutritious Food & Meals",
+      "title": "Nutritious Meals Service",
       "image": "/images/nutritious-meals.png",
       "order": 3
     }
   ],
-  "servicesSlides": [
-    {
-      "id": "caregiver",
-      "title": "24/7 Caregiver Support",
-      "image": "/images/nursing-care.png",
-      "icon": "fas fa-user-friends",
-      "desc": "Round-the-clock dedicated caregiver support and personal assistance for all residents in a safe environment.",
-      "order": 0
-    },
-    {
-      "id": "food",
-      "title": "Nutritious & Homely Meals",
-      "image": "/images/service-nutritious-meals.png",
-      "icon": "fas fa-utensils",
-      "desc": "Hygienic, warm, and freshly cooked pure vegetarian nutritious meals served four times a day with personal care.",
-      "order": 1
-    },
-    {
-      "id": "recreation",
-      "title": "Recreation & Daily Worship",
-      "image": "/images/recreation.png",
-      "icon": "fas fa-smile",
-      "desc": "Daily prayers, light exercises, festival celebrations, and group activities to keep spirits high.",
-      "order": 2
-    }
-  ],
-  "whatWeDoImage": "/realUploads/ChildrensFood.jpeg",
-  "foodImage": "/images/nutritious-meals.png"
+  "whatWeDoImage": "/realUploads/ChildrensFood.jpeg"
 }
