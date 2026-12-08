@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { readImage } from '@/lib/mediaStore';
-import { isMongoEnabled } from '@/lib/mongodb';
+import { isDbEnabled } from '@/lib/db';
 
 export async function GET(request, { params }) {
-  if (!isMongoEnabled) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!isDbEnabled) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   try {
     const image = await readImage(params.id);

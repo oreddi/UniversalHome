@@ -6,7 +6,7 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
     // Keep native/server-only packages out of the webpack bundle
-    serverComponentsExternalPackages: ['mongodb', 'sharp'],
+    serverComponentsExternalPackages: ['pg', 'sharp'],
   },
 };
 
