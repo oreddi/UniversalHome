@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/adminAuth';
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export async function POST(request) {
-  const denied = requireAdmin();
+  const denied = await requireAdmin();
   if (denied) return denied;
 
   try {

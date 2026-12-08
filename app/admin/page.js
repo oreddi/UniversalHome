@@ -55,6 +55,43 @@ export default function AdminPage() {
     return true;
   };
 
+  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
+  const [pwStatus, setPwStatus] = useState({ type: '', text: '' });
+  const [pwSaving, setPwSaving] = useState(false);
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (pwForm.next.length < 8) {
+      setPwStatus({ type: 'error', text: 'New password must be at least 8 characters.' });
+      return;
+    }
+    if (pwForm.next !== pwForm.confirm) {
+      setPwStatus({ type: 'error', text: 'The two new passwords do not match.' });
+      return;
+    }
+    setPwSaving(true);
+    setPwStatus({ type: '', text: '' });
+    try {
+      const res = await fetch('/api/admin/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: pwForm.current, newPassword: pwForm.next }),
+      });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPwForm({ current: '', next: '', confirm: '' });
+        setPwStatus({ type: 'success', text: 'Password changed. Use the new password next time you log in.' });
+      } else {
+        setPwStatus({ type: 'error', text: data.error || 'Could not change the password.' });
+      }
+    } catch {
+      setPwStatus({ type: 'error', text: 'Could not reach the server. Please try again.' });
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
   const handleLogout = async () => {
     await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
     setAuthenticated(false);
@@ -360,10 +397,16 @@ export default function AdminPage() {
               <i className="fas fa-hand-holding-heart" style={{ width: '24px' }}></i> Services Cards
             </li>
             <li 
-              style={{ padding: '1rem 1.5rem', cursor: 'pointer', background: activeTab === 'singleImages' ? 'var(--primary-light)' : 'white', fontWeight: activeTab === 'singleImages' ? 'bold' : 'normal', color: activeTab === 'singleImages' ? 'var(--primary)' : 'inherit' }}
+              style={{ padding: '1rem 1.5rem', cursor: 'pointer', borderBottom: '1px solid var(--gray-100)', background: activeTab === 'singleImages' ? 'var(--primary-light)' : 'white', fontWeight: activeTab === 'singleImages' ? 'bold' : 'normal', color: activeTab === 'singleImages' ? 'var(--primary)' : 'inherit' }}
               onClick={() => setActiveTab('singleImages')}
             >
               <i className="fas fa-image" style={{ width: '24px' }}></i> Page Section Images
+            </li>
+            <li 
+              style={{ padding: '1rem 1.5rem', cursor: 'pointer', background: activeTab === 'password' ? 'var(--primary-light)' : 'white', fontWeight: activeTab === 'password' ? 'bold' : 'normal', color: activeTab === 'password' ? 'var(--primary)' : 'inherit' }}
+              onClick={() => setActiveTab('password')}
+            >
+              <i className="fas fa-key" style={{ width: '24px' }}></i> Change Password
             </li>
           </ul>
         </div>
@@ -374,6 +417,39 @@ export default function AdminPage() {
           {activeTab === 'gallerySlides' && renderDraggableList('gallerySlides', 'Gallery Section Images', 'Manage all photos shown in the Life at Universal Home grid.')}
           {activeTab === 'servicesSlides' && renderDraggableList('servicesSlides', 'Services Cards', 'Manage the images used for the main care service cards.')}
           
+          {activeTab === 'password' && (
+            <div style={{ padding: '2rem', maxWidth: '420px' }}>
+              <h2 style={{ color: 'var(--primary)', marginBottom: '0.5rem' }}>Change Password</h2>
+              <p style={{ color: 'var(--gray-600)', marginBottom: '1.5rem' }}>Choose a new password for this admin panel. Use at least 8 characters and keep it safe.</p>
+              <form onSubmit={handleChangePassword}>
+                {[
+                  { key: 'current', label: 'Current password', auto: 'current-password' },
+                  { key: 'next', label: 'New password', auto: 'new-password' },
+                  { key: 'confirm', label: 'Type the new password again', auto: 'new-password' },
+                ].map((field) => (
+                  <label key={field.key} style={{ display: 'block', marginBottom: '1rem', fontWeight: 600, color: 'var(--dark)' }}>
+                    {field.label}
+                    <input
+                      type="password"
+                      className="form-input"
+                      autoComplete={field.auto}
+                      value={pwForm[field.key]}
+                      onChange={(e) => setPwForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      required
+                      style={{ display: 'block', width: '100%', marginTop: '0.4rem' }}
+                    />
+                  </label>
+                ))}
+                {pwStatus.text && (
+                  <p style={{ color: pwStatus.type === 'success' ? '#15803d' : '#dc2626', marginBottom: '1rem' }}>{pwStatus.text}</p>
+                )}
+                <button type="submit" className="btn btn-primary" disabled={pwSaving}>
+                  {pwSaving ? 'Saving...' : 'Change Password'}
+                </button>
+              </form>
+            </div>
+          )}
+
           {activeTab === 'singleImages' && (
             <div style={{ padding: '2rem' }}>
               <h2 style={{ color: 'var(--primary)', marginBottom: '1.5rem' }}>Page Section Images</h2>

@@ -17,7 +17,7 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
-  const denied = requireAdmin();
+  const denied = await requireAdmin();
   if (denied) return denied;
 
   try {
