@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getMedia, saveMedia, deleteImage } from '@/lib/mediaStore';
+import { requireAdmin } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,12 +17,17 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
+  const denied = requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { action, section, payload } = body;
     const data = await getMedia();
 
-    if (!section) return NextResponse.json({ error: 'Section required' }, { status: 400 });
+    if (typeof section !== 'string' || !/^[A-Za-z]+$/.test(section)) {
+      return NextResponse.json({ error: 'Section required' }, { status: 400 });
+    }
 
     if (action === 'REORDER') {
       data[section] = payload;

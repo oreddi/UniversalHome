@@ -5,6 +5,27 @@ import Link from 'next/link';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import TopBar from '@/components/TopBar';
 
+// Hosting platforms limit upload size (Vercel: ~4.5 MB), so big phone photos are shrunk in the browser first.
+// The server then converts them to WebP anyway.
+const MAX_DIRECT_UPLOAD = 3 * 1024 * 1024;
+
+async function shrinkImage(file) {
+  if (file.size <= MAX_DIRECT_UPLOAD || !file.type.startsWith('image/')) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState('heroSlides'); // heroSlides, gallerySlides, servicesSlides, singleImages
   const [mediaData, setMediaData] = useState(null);
@@ -13,9 +34,32 @@ export default function AdminPage() {
   const [password, setPassword] = useState('');
   const [authenticated, setAuthenticated] = useState(false);
 
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   useEffect(() => {
     fetchMedia();
+    // Stay logged in across page reloads while the server session is valid
+    fetch('/api/admin/session')
+      .then((res) => res.json())
+      .then((data) => setAuthenticated(Boolean(data.authenticated)))
+      .catch(() => {})
+      .finally(() => setCheckingSession(false));
   }, []);
+
+  // If the server says the session ended, go back to the login screen
+  const handleUnauthorized = (res) => {
+    if (res.status !== 401) return false;
+    setAuthenticated(false);
+    alert('Your session has ended. Please log in again.');
+    return true;
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
+    setAuthenticated(false);
+    setPassword('');
+  };
 
   const fetchMedia = async () => {
     try {
@@ -29,12 +73,26 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password === 'admin123') {
-      setAuthenticated(true);
-    } else {
-      alert('Incorrect Password');
+    setLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (res.ok && data.authenticated) {
+        setAuthenticated(true);
+        setPassword('');
+      } else {
+        alert(data.error || 'Incorrect Password');
+      }
+    } catch (error) {
+      alert('Could not reach the server. Please try again.');
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -53,11 +111,12 @@ export default function AdminPage() {
     setMediaData((prev) => ({ ...prev, [sectionKey]: updatedItems }));
 
     try {
-      await fetch('/api/media', {
+      const res = await fetch('/api/media', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'REORDER', section: sectionKey, payload: updatedItems }),
       });
+      handleUnauthorized(res);
     } catch (error) {
       console.error('Failed to save order', error);
     }
@@ -69,7 +128,7 @@ export default function AdminPage() {
 
     setUploading(true);
     const formData = new FormData();
-    formData.append('image', file);
+    formData.append('image', await shrinkImage(file));
     formData.append('section', sectionKey);
     if (replaceId) formData.append('replaceId', replaceId);
 
@@ -78,6 +137,7 @@ export default function AdminPage() {
         method: 'POST',
         body: formData,
       });
+      if (handleUnauthorized(res)) return;
       const data = await res.json();
       if (data.success) {
         setMediaData((prev) => ({ ...prev, [sectionKey]: data.data }));
@@ -102,6 +162,7 @@ export default function AdminPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'DELETE', section: sectionKey, payload: { id } }),
       });
+      if (handleUnauthorized(res)) return;
       const data = await res.json();
       if (data.success) {
         setMediaData((prev) => ({ ...prev, [sectionKey]: data.data }));
@@ -231,6 +292,8 @@ export default function AdminPage() {
     );
   };
 
+  if (checkingSession) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>;
+
   if (!authenticated) {
     return (
       <main style={{ minHeight: '100vh', background: 'var(--light-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -246,7 +309,9 @@ export default function AdminPage() {
               style={{ marginBottom: '1rem', width: '250px' }}
             />
             <br />
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>Login</button>
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loggingIn}>
+              {loggingIn ? 'Checking...' : 'Login'}
+            </button>
           </form>
         </div>
       </main>
@@ -261,7 +326,10 @@ export default function AdminPage() {
       <div style={{ background: 'white', padding: '1rem 0', borderBottom: '1px solid var(--gray-200)', boxShadow: 'var(--shadow-sm)' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h1 style={{ color: 'var(--primary)', fontSize: '1.5rem', margin: 0 }}>Dashboard</h1>
-          <Link href="/" className="btn btn-outline" style={{ padding: '0.5rem 1rem' }}><i className="fas fa-home"></i> Back to Site</Link>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <Link href="/" className="btn btn-outline" style={{ padding: '0.5rem 1rem' }}><i className="fas fa-home"></i> Back to Site</Link>
+            <button type="button" onClick={handleLogout} className="btn btn-outline" style={{ padding: '0.5rem 1rem' }}><i className="fas fa-sign-out-alt"></i> Logout</button>
+          </div>
         </div>
       </div>
 
