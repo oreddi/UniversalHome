@@ -29,6 +29,8 @@ export default function DonatePage() {
   const [copiedKey, setCopiedKey] = useState('');
   const [thankYou, setThankYou] = useState(null);
   const [amountError, setAmountError] = useState('');
+  const [donorName, setDonorName] = useState('');
+  const [utr, setUtr] = useState('');
 
   const amount = customAmount ? Number(customAmount) : selectedAmount;
 
@@ -54,9 +56,28 @@ export default function DonatePage() {
     setAmountError('');
   };
 
+  // The QR pays the bank directly, so the website cannot see whether a payment went through.
+  // The donor sends their proof (UPI reference / screenshot) on WhatsApp and the home confirms it.
+  const utrValid = /^\d{12}$/.test(utr);
   const whatsappText = encodeURIComponent(
-    `Hello Universal Home, I have donated ${thankYou?.amount ? formatINR(thankYou.amount) : ''}. Sharing the payment screenshot for the receipt.`
+    [
+      'Hello Universal Home, I have made a donation through your website.',
+      donorName.trim() && `Name: ${donorName.trim()}`,
+      thankYou?.amount > 0 && `Amount: ${formatINR(thankYou.amount)}`,
+      utr && `UPI Ref / UTR No: ${utr}`,
+      'Sharing the payment screenshot. Please confirm and send the receipt.',
+    ]
+      .filter(Boolean)
+      .join('\n')
   );
+
+  const openConfirm = () => {
+    if (!amount || amount < 1) {
+      setAmountError('Please choose or enter the amount you donated.');
+      return;
+    }
+    setThankYou({ amount });
+  };
 
   return (
     <main>
@@ -125,6 +146,12 @@ export default function DonatePage() {
                 Your donation: <strong>{amount ? formatINR(amount) : '—'}</strong>
               </div>
 
+              <ol className="donate-steps">
+                <li><span>1</span> Scan the QR below with any UPI app</li>
+                <li><span>2</span> Enter <strong>{amount ? formatINR(amount) : 'your amount'}</strong> in the app and pay</li>
+                <li><span>3</span> Tap the button below and send us the payment screenshot for your receipt</li>
+              </ol>
+
               {/* QR card */}
               <div className="donate-qr-card">
                 <Image
@@ -147,9 +174,10 @@ export default function DonatePage() {
                 </button>
               </div>
 
-              <button type="button" className="donate-done-btn" onClick={() => setThankYou({ amount })}>
-                <i className="fas fa-check-circle"></i> I have completed my donation
+              <button type="button" className="donate-done-btn" onClick={openConfirm}>
+                <i className="fas fa-receipt"></i> Paid? Get your receipt
               </button>
+              <p className="donate-done-hint">Not paid yet? Complete the payment in your UPI app first.</p>
 
               {/* Direct Bank Transfer Details */}
               <div className="donate-bank">
@@ -235,25 +263,53 @@ export default function DonatePage() {
               <i className="fas fa-times"></i>
             </button>
             <div className="donate-thanks-icon">
-              <i className="fas fa-heart"></i>
+              <i className="fas fa-receipt"></i>
             </div>
-            <h3 id="donate-thanks-title">Thank You for Your Donation!</h3>
+            <h3 id="donate-thanks-title">Get Your Donation Receipt</h3>
             {thankYou.amount > 0 && (
               <p className="donate-thanks-amount">{formatINR(thankYou.amount)}</p>
             )}
             <p className="donate-thanks-text">
-              Your kindness brings food, shelter and a smile to our elders and children. All of us at Universal Home are truly grateful. God bless you and your family. 🙏
+              Send us your payment details on WhatsApp. Once we see the amount in our bank account, we will confirm and send your 80G receipt.
             </p>
+
+            <div className="donate-proof">
+              <label htmlFor="donor-name">Your name <small>(for the receipt)</small></label>
+              <input
+                id="donor-name"
+                type="text"
+                placeholder="Full name"
+                value={donorName}
+                onChange={(e) => setDonorName(e.target.value.slice(0, 80))}
+                autoComplete="name"
+              />
+              <label htmlFor="donor-utr">UPI Ref / UTR No. <small>(optional)</small></label>
+              <input
+                id="donor-utr"
+                type="text"
+                inputMode="numeric"
+                placeholder="12-digit number from your UPI app"
+                value={utr}
+                onChange={(e) => setUtr(e.target.value.replace(/[^\d]/g, '').slice(0, 12))}
+                autoComplete="off"
+              />
+              {utr && !utrValid && <p className="donate-error">The UPI reference number has 12 digits.</p>}
+              <p className="donate-proof-hint">
+                <i className="fas fa-info-circle"></i> Find it in your UPI app&apos;s payment history (also called UPI Transaction ID).
+              </p>
+            </div>
+
             <a
               className="donate-thanks-whatsapp"
               href={`https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappText}`}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <i className="fab fa-whatsapp"></i> Share screenshot for receipt
+              <i className="fab fa-whatsapp"></i> Send details on WhatsApp
             </a>
+            <p className="donate-thanks-note">Please attach your payment screenshot in the WhatsApp chat.</p>
             <button type="button" className="donate-thanks-secondary" onClick={() => setThankYou(null)}>
-              Close
+              I haven&apos;t paid yet
             </button>
 
           </div>
